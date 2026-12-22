@@ -61,7 +61,6 @@ Attribute names aren’t limited to these. No error is raised (although a warnin
 | notion-user       | USER_ATTRIBUTE_NOTION_USER         | USER_SAASER |
 | obsidian-user     | USER_ATTRIBUTE_OBSIDIAN_USER       |   |
 | raindrop-io       | USER_ATTRIBUTE_RAINDROP_IO         | Raindrop.io browser extension and desktop app |
-| sync-com          | USER_ATTRIBUTE_SYNC_COM            | USER_ME, USER_EMPLOYMENT |
 | touchid           | USER_ATTRIBUTE_TOUCH_ID_ROOT       | Encoded with string, e.g., `'R2'`, specifying a particular finger for this user to use for Touch ID. The attribute name by itself is replaced with `'touchid¶∞§R2'`. |
 | youtube-watcher   | USER_ATTRIBUTE_YOUTUBE_WATCHER     | Primarily to specify use of “Enhancer for YouTube™” extension |
 
@@ -81,11 +80,9 @@ Each user inherits any default user attributes held by the user’s user class.
 | superintendent   | mac-admin         | USER_ATTRIBUTE_MAC_ADMIN |
 | personal         | dropbox           | USER_ATTRIBUTE_DROPBOX |
 | work             | dropbox           | USER_ATTRIBUTE_DROPBOX |
-| "                | sync-com          | USER_ATTRIBUTE_SYNC_COM |
 | "                | emailer           | USER_ATTRIBUTE_EMAILER |
 | "                | microsoft-word    | USER_ATTRIBUTE_MICROSOFT_WORD |
 | other-user-class | dropbox           | USER_ATTRIBUTE_DROPBOX |
-| "                | sync-com          | USER_ATTRIBUTE_SYNC_COM |
 
 ## The encoding and path of user-attribute data
 The assignment of one or more attributes to a particular user is:
