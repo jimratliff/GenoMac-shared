@@ -9,7 +9,11 @@ set -euo pipefail
 # Prevent multiple sourcing
 if [[ -n "${__already_loaded_genomac_shared_helpers_sh:-}" ]]; then return 0; fi
 __already_loaded_genomac_shared_helpers_sh=1
-export __already_loaded_genomac_shared_helpers_sh
+
+# Removing the following export because if causes failure when the genomac-user repo
+# is updated by just run-hypervisor, causing inheritance of the exported variable but
+# not inheritance of the shell function definitions.
+# export __already_loaded_genomac_shared_helpers_sh
 
 # Resolve this script's directory (even if sourced)
 # NOTE: There are two methods for specifying the location of GenoMac-shared code:
