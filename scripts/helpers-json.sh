@@ -103,9 +103,9 @@ function populate_associative_array_from_json_object_of_scalars() {
 	#   $3  target_array_name
 	#       The name of the associative array to populate,
 	#       e.g. 'volume_key_from_user_class'
-    #
-    #   The target array should already be declared as an associative array by the caller:
-    #   local -A volume_name_from_user_class
+  #
+  #   The target array should already be declared as an associative array by the caller:
+  #   local -A volume_name_from_user_class
 	#
 	# Behavior:
 	#   - Clears any existing contents of the target associative array.
@@ -247,6 +247,7 @@ function jsonpref() {
   #   jsonpref write theme.json palette background '#e6f0fa'
   #   jsonpref write theme.json --dict menu opacity 100
   # JSON literals are decoded. Other input is text. Use '"null"' for literal text null.
+  # The `--dict` is optional, because it’s also implied by the number of argument.
   local file tmp
   if [[ ${1-} != write ]] || (( $# < 4 || $# > 6 )) ||
      [[ $# == 6 && $3 != --dict ]]; then
