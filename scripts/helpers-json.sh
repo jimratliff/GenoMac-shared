@@ -240,3 +240,49 @@ function populate_associative_array_from_json_object_of_string_arrays() {
 
   report_end_phase_standard
 }
+
+function jsonpref() {
+  # Update an existing JSON object. Keys are literal, including dots.
+  #   jsonpref write theme.json row_selected null
+  #   jsonpref write theme.json palette background '#e6f0fa'
+  #   jsonpref write theme.json --dict menu opacity 100
+  # JSON literals are decoded. Other input is text. Use '"null"' for literal text null.
+  local file tmp
+  if [[ ${1-} != write ]] || (( $# < 4 || $# > 6 )) ||
+     [[ $# == 6 && $3 != --dict ]]; then
+    report_fail "Usage: jsonpref write FILE [[--dict] DICTIONARY] KEY VALUE"
+    return 1
+  fi
+
+  file=${2:A}
+  shift 2
+  if (( $# == 4 )); then
+    shift
+  fi
+  if [[ ! -f "$file" ]]; then
+    report_fail "Expected an existing JSON preferences file: $file"
+    return 1
+  fi
+
+  # Stage beside the original for atomic replacement. Copy its permissions first.
+  tmp=$(mktemp "$file.XXXXXX") || return 1
+  {
+    if ! cp -p "$file" "$tmp" || ! jq -es --args '
+      $ARGS.positional[:-1] as $keys |
+      $ARGS.positional[-1] as $raw |
+      if length != 1 or (.[0] | type) != "object" then
+        error("Expected one JSON object")
+      else .[0] end |
+      if ($keys | length) == 2 and has($keys[0]) and (.[$keys[0]] | type) != "object" then
+        error("Expected an object at " + $keys[0])
+      else
+        setpath($keys; try ($raw | fromjson) catch $raw)
+      end
+    ' -- "$@" < "$file" > "$tmp" || ! mv -f "$tmp" "$file"; then
+      report_fail "Failed to update JSON preferences in $file"
+      return 1
+    fi
+  } always {
+    rm -f "$tmp"
+  }
+}
