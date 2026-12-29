@@ -56,7 +56,7 @@ function expand_user_home_in_filesystem_path() {
       return 1
       ;;
   esac
-  
+
   report_end_phase "Expanding ~ in ${*}"
 }
 
@@ -68,7 +68,7 @@ function convert_filesystem_path_to_file_url() {
   #   file_url="$(convert_filesystem_path_to_file_url "~/Team Files")"
   #
   #   The output will be: 'file:///Users/tom/Team%20Files'
-  
+
   report_start_phase "Convert filesystem path to file URL: “${*}”"
 
   local filesystem_path="$1"
@@ -103,7 +103,7 @@ function check_file_exists_and_is_readable() {
   #
   # WIP TODO 9/19/2026
   # Replacement for file_exists_and_if_so_is_readable
-  
+
   local filepath="${1:?missing file path}"
   REPLY=0
 
@@ -139,13 +139,13 @@ function files_with_given_extensions() {
   #   extensions=(jpg png gif)
   #   files_with_given_extensions "/path/to/folder" "${extensions[@]}"
   #   files=("${reply[@]}")
-  #   
+  #
   #   Or:
   #
   #   typeset -a reply files
   #   files_with_given_extensions "/path/to/folder" jpg .png gif
   #   files=("${reply[@]}")
-  
+
   report_start_phase_standard
   _files_by_given_extensions with "$@"
   report_end_phase_standard
@@ -167,13 +167,13 @@ function files_without_given_extensions() {
   #   extensions=(jpg png gif)
   #   files_without_given_extensions "/path/to/folder" "${extensions[@]}"
   #   files=("${reply[@]}")
-  #   
+  #
   #   Or:
   #
   #   typeset -a reply files
   #   files_without_given_extensions "/path/to/folder" jpg .png gif
   #   files=("${reply[@]}")
-  
+
   report_start_phase_standard
   _files_by_given_extensions without "$@"
   report_end_phase_standard
@@ -189,12 +189,12 @@ function _files_by_given_extensions() {
   # $2: directory to search
   # $3 … $n: either (A) an array of file extensions or (B) a sequence of individual
   #     arguments, each of which is a file extension.
-  
+
   report_start_phase_standard
-  
+
   local mode="${1:?MISSING mode}"
   ensure_string_belongs_to_list "$mode" with without
-  
+
   shift
 
   local directory="${1:?MISSING directory}"
@@ -231,8 +231,6 @@ function _files_by_given_extensions() {
   report_end_phase_standard
 }
 
-
-
 function replace_config_file() {
   # Usage: replace_config_file --source FILE --destination FILE [--validate-json]
   # Both --source and --destination are required. Options may appear in any order.
@@ -240,6 +238,8 @@ function replace_config_file() {
   # Validation runs before creating directories or replacing the destination.
   # Neither the destination file nor its parent directories need to exist.
   # Missing directories are created before copying the file.
+  # Atomically replace the destination, following existing symlinks.
+  # Preserve existing permissions. New files use mktemp’s owner-only permissions.
   local source_file="" destination_file=""
   local -i validate_json=0
 
@@ -273,13 +273,29 @@ function replace_config_file() {
     return 1
   fi
 
-  if ! mkdir -p -- "${destination_file:h}"; then
+  destination_file=${destination_file:A}
+  if [[ -e "$destination_file" || -L "$destination_file" ]]; then
+    if [[ ! -f "$destination_file" ]]; then
+      report_fail "Expected a regular destination file: $destination_file"
+      return 1
+    fi
+  elif ! mkdir -p -- "${destination_file:h}"; then
     report_fail "Failed to create destination directory: ${destination_file:h}"
     return 1
   fi
 
-  if ! cp -f -- "$source_file" "$destination_file"; then
-    report_fail "Failed to copy $source_file to $destination_file"
-    return 1
-  fi
+  # Stage on the same filesystem so mv can replace the file in one rename.
+  local tmp
+  tmp=$(mktemp "${destination_file}.XXXXXX") || return 1
+  {
+    if [[ -f "$destination_file" ]]; then
+      cp -p -- "$destination_file" "$tmp" || return 1
+    fi
+    if ! cat < "$source_file" > "$tmp" || ! mv -f -- "$tmp" "$destination_file"; then
+      report_fail "Failed to replace $destination_file from $source_file"
+      return 1
+    fi
+  } always {
+    rm -f -- "$tmp"
+  }
 }

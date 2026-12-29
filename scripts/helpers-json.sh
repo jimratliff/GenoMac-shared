@@ -242,7 +242,9 @@ function populate_associative_array_from_json_object_of_string_arrays() {
 }
 
 function jsonpref() {
-  # Update an existing JSON object. Keys are literal, including dots.
+  # Create or update a JSON object. Keys are literal, including dots.
+  # Create missing parent directories and start from {} only if FILE is absent.
+  # An existing file must contain exactly one JSON object.
   #   jsonpref write "theme.json" "row_selected" null
   #   jsonpref write "theme.json" "palette" "background" "#e6f0fa"
   #   jsonpref write "theme.json" --dict "menu" "opacity" "100"
@@ -260,18 +262,33 @@ function jsonpref() {
   if (( $# == 4 )); then
     shift
   fi
-  if [[ ! -f "$file" ]]; then
-    report_fail "Expected an existing JSON preferences file: $file"
+  if [[ -e "$file" || -L "$file" ]]; then
+    if [[ ! -f "$file" ]]; then
+      report_fail "Expected a regular JSON preferences file: $file"
+      return 1
+    fi
+  elif ! mkdir -p -- "${file:h}"; then
+    report_fail "Failed to create preferences directory: ${file:h}"
     return 1
   fi
 
-  # Stage beside the original for atomic replacement. Copy its permissions first.
+  # Stage beside the destination for atomic replacement.
   tmp=$(mktemp "$file.XXXXXX") || return 1
   {
-    if ! cp -p "$file" "$tmp" || ! jq -es --args '
+    local -a input_options=()
+    local input_file="$file"
+    if [[ -f "$file" ]]; then
+      cp -p "$file" "$tmp" || return 1
+    else
+      # jq -n supplies null instead of reading a file. New files retain mktemp's mode.
+      input_options=(-n)
+      input_file=/dev/null
+    fi
+    if ! jq -es "${input_options[@]}" --args '
       $ARGS.positional[:-1] as $keys |
       $ARGS.positional[-1] as $raw |
-      if length != 1 or (.[0] | type) != "object" then
+      if . == null then {}
+      elif length != 1 or (.[0] | type) != "object" then
         error("Expected one JSON object")
       else .[0] end |
       if ($keys | length) == 2 and has($keys[0]) and (.[$keys[0]] | type) != "object" then
@@ -279,7 +296,7 @@ function jsonpref() {
       else
         setpath($keys; try ($raw | fromjson) catch $raw)
       end
-    ' -- "$@" < "$file" > "$tmp" || ! mv -f "$tmp" "$file"; then
+    ' -- "$@" < "$input_file" > "$tmp" || ! mv -f "$tmp" "$file"; then
       report_fail "Failed to update JSON preferences in $file"
       return 1
     fi
