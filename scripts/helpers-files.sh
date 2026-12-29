@@ -232,3 +232,47 @@ function _files_by_given_extensions() {
 }
 
 
+
+function replace_config_file() {
+  # Usage: replace_config_file SOURCE DESTINATION
+  # Neither the destination file nor its parent directories need to exist.
+  # Missing directories are created before copying the file.
+  # Add --validate-json anywhere to require exactly one JSON object before copying.
+  local -a files=()
+  local arg
+  local -i validate_json=0
+
+  for arg in "$@"; do
+    case "$arg" in
+      --validate-json) validate_json=1 ;;
+      --*)
+        report_fail "Unknown replace_config_file option: $arg"
+        return 1
+        ;;
+      *) files+=("$arg") ;;
+    esac
+  done
+
+  if (( ${#files} != 2 )); then
+    report_fail "Usage: replace_config_file [--validate-json] SOURCE DESTINATION"
+    return 1
+  fi
+
+  local source_file="${files[1]}"
+  local destination_file="${files[2]}"
+
+  if (( validate_json )) && ! jq -es 'length == 1 and (.[0] | type == "object")' < "$source_file" >/dev/null; then
+    report_fail "Expected a single JSON object in $source_file"
+    return 1
+  fi
+
+  if ! mkdir -p -- "${destination_file:h}"; then
+    report_fail "Failed to create destination directory: ${destination_file:h}"
+    return 1
+  fi
+
+  if ! cp -f -- "$source_file" "$destination_file"; then
+    report_fail "Failed to copy $source_file to $destination_file"
+    return 1
+  fi
+}
