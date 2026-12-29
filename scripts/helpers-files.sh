@@ -234,32 +234,39 @@ function _files_by_given_extensions() {
 
 
 function replace_config_file() {
-  # Usage: replace_config_file SOURCE DESTINATION
+  # Usage: replace_config_file --source FILE --destination FILE [--validate-json]
+  # Both --source and --destination are required. Options may appear in any order.
+  # With --validate-json, the source must contain exactly one JSON object.
+  # Validation runs before creating directories or replacing the destination.
   # Neither the destination file nor its parent directories need to exist.
   # Missing directories are created before copying the file.
-  # Add --validate-json anywhere to require exactly one JSON object before copying.
-  local -a files=()
-  local arg
+  local source_file="" destination_file=""
   local -i validate_json=0
 
-  for arg in "$@"; do
-    case "$arg" in
-      --validate-json) validate_json=1 ;;
-      --*)
-        report_fail "Unknown replace_config_file option: $arg"
+  while (( $# )); do
+    case "$1" in
+      --source)
+        source_file=$(required_value_for_option "$1" "${2-}") || return 1
+        shift 2
+        ;;
+      --destination)
+        destination_file=$(required_value_for_option "$1" "${2-}") || return 1
+        shift 2
+        ;;
+      --validate-json)
+        validate_json=1
+        shift
+        ;;
+      *)
+        report_fail "Unexpected replace_config_file argument: $1"
         return 1
         ;;
-      *) files+=("$arg") ;;
     esac
   done
 
-  if (( ${#files} != 2 )); then
-    report_fail "Usage: replace_config_file [--validate-json] SOURCE DESTINATION"
-    return 1
-  fi
-
-  local source_file="${files[1]}"
-  local destination_file="${files[2]}"
+  require_mandatory_parameters \
+    source_file      --source \
+    destination_file --destination || return 1
 
   if (( validate_json )) && ! jq -es 'length == 1 and (.[0] | type == "object")' < "$source_file" >/dev/null; then
     report_fail "Expected a single JSON object in $source_file"
