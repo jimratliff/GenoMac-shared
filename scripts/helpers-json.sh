@@ -243,9 +243,9 @@ function populate_associative_array_from_json_object_of_string_arrays() {
 
 function jsonpref() {
   # Update an existing JSON object. Keys are literal, including dots.
-  #   jsonpref write theme.json row_selected null
-  #   jsonpref write theme.json palette background '#e6f0fa'
-  #   jsonpref write theme.json --dict menu opacity 100
+  #   jsonpref write "theme.json" "row_selected" null
+  #   jsonpref write "theme.json" "palette" "background" "#e6f0fa"
+  #   jsonpref write "theme.json" --dict "menu" "opacity" "100"
   # JSON literals are decoded. Other input is text. Use '"null"' for literal text null.
   # The `--dict` is optional, because it’s also implied by the number of argument.
   local file tmp
